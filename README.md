@@ -42,20 +42,105 @@ pnpm dev
 - `cloudfunctionRoot` 指向 `cloudfunction/`，云函数与小程序分别构建和部署。模板中的 `cloudfunction/get/package.json` 将 `main` 设为 `index.js`，`weapp-dev` 会将同目录的 `index.ts` 编译到该入口，开发模式也会监听变更。构建要求云函数根目录与小程序源码目录是同一父目录下的不同目录，移动时保持两者同级。
 - `appid` 和 `projectname` 是新项目接手时应替换的配置。需要云开发时，将 [get 云函数](cloudfunction/get/index.ts) 部署到自己的云环境，并在小程序端初始化该环境后调用。示例返回调用参数和微信上下文中的标识。
 
-### `vite.config.ts` → 源码、组件、分包依赖和资源
+### [`vite.config.ts`](vite.config.ts) → 小程序构建配置
+
+#### `weapp.copy` · 按资源目录选择打包方式
+
+```ts
+copy: [
+  { source: "assets/tabbar" },
+  { source: "assets/cdn", mode: "server" },
+],
+```
+
+`source` 相对于 `srcRoot`，因此 `assets/tabbar` 对应 `src/assets/tabbar/`。JS、WXS 和 JSON 由构建器处理，`copy` 用来配置图片等静态资源。
+
+| `mode` | `pnpm dev` | `pnpm build` |
+| --- | --- | --- |
+| 省略或设为 `"local"` | 保留原引用，复制到 `dist/` 下的对应路径。 | 同开发模式。 |
+| `"server"` | 引用改写为开发服务器地址，跳过复制。 | 回退到 `local`，资源随小程序打包。 |
+| HTTPS CDN 基础地址 | 引用改写为 CDN 地址，跳过复制。 | 同开发模式，并生成 `cdn-manifest.json` 供上传时核对。 |
+
+模板的 TabBar 图标需要通过包内路径读取，所以保留 `local`。首页的 Logo 用来演示 `server`，本地开发时走资源服务器，生产包仍可直接使用内置图片。真机访问开发服务器时，手机与电脑需要处于同一局域网。
+
+改写保留完整的源码引用路径。例如把 `mode` 设为 `"https://cdn.example.com/my-app"`，首页的 `/assets/cdn/images/logo.jpeg` 就会变成 `https://cdn.example.com/my-app/assets/cdn/images/logo.jpeg`。上传资源时按这段完整路径组织文件。可对照 [TabBar 图标配置](src/app.json)和[首页图片引用](src/pages/index/index.wxml)。
+
+#### `weapp.npm` · 自动构建 npm 依赖并控制落包位置
+
+```ts
+npm: {
+  enable: true,
+  cache: true,
+  subPackages: {
+    "package-sub1": { dependencies: ["mp-html"] },
+  },
+},
+```
+
+- `enable: true` 让开发和生产构建通过 `miniprogram-ci` 处理根目录 `package.json` 的 `dependencies`。没有运行时依赖时会自动跳过这一步。
+- `cache: true` 复用 npm 构建结果，`package.json` 变更后缓存失效。
+- `subPackages` 的键匹配 `app.json` 中的分包 `root`。模板把 `mp-html` 声明在根目录的 `dependencies` 中，再分配给 `package-sub1`。生成的组件位于 `dist/package-sub1/miniprogram_npm/`，因为只有富文本页使用它。
+
+接入同类分包依赖时，依次核对 [根目录依赖](package.json)、[分包的 `root`](src/app.json)、[`weapp.npm.subPackages`](vite.config.ts) 和[页面的 `usingComponents`](src/package-sub1/pages/rich/rich.json)。`npm` 决定依赖打到哪里，`usingComponents` 决定页面标签引用哪个组件。
+
+#### `weapp.components` · 从 WXML 标签生成 `usingComponents`
+
+```ts
+components: [
+  ...LocalComponentsResolver(["components"]),
+  VantResolver(),
+  TDesignResolver(),
+],
+```
+
+| 首页标签 | 解析结果 |
+| --- | --- |
+| `<demo-card>` | 从 `src/components/` 扫描到 `/components/demo-card/index`。 |
+| `<same-name>` | 从同一目录扫描到 `/components/same-name/same-name`，演示同名文件入口。 |
+| `<van-button>` | 匹配 `van-*`，解析为 `@vant/weapp/button/index`。 |
+| `<t-button>` | 匹配 `t-*`，解析为 `tdesign-miniprogram/button/button`。 |
+
+遇到同名标签时，页面 JSON 中已有的注册优先，其后是本地扫描、用户 resolver、内置 Vant/TDesign。加本地组件目录时可以扩展 `LocalComponentsResolver` 的扫描列表。加其他组件库时，可以用 `match`、`from`、`template` 声明标签前缀和入口规则，也可以传函数解析路径。可对照 [首页 WXML](src/pages/index/index.wxml)、[首页 JSON](src/pages/index/index.json)和 [Vite 配置中的 resolver 示例](vite.config.ts)。
+
+#### `weapp.weappTwConfig` · 将 Tailwind 类名和尺寸转换为小程序可用的样式
+
+```ts
+weappTwConfig: {
+  logLevel: "silent",
+  rem2rpx: true,
+  px2rpx: true,
+  customAttributes: {
+    "*": [/[a-z]+Class|[^-\s]+-class|className/],
+  },
+  cssEntries: [path.resolve(import.meta.dirname, "./src/app.scss")],
+},
+```
+
+这组配置由内置的 `weapp-tailwindcss` 读取。检测到 `tailwind.config.*` 或 `tailwindcss` 依赖时会启用，模板采用 Tailwind CSS v3。
+
+- `cssEntries` 要填包含 `@tailwind` 指令的样式入口的绝对路径，这里是 [`src/app.scss`](src/app.scss)。更换全局样式入口时同步修改。
+- `px2rpx` 和 `rem2rpx` 分别开启 `px` 和 `rem` 到 `rpx` 的转换。可以从 [首页 Less 示例](src/pages/index/index.less)里的 `width: 56px` 入手，在构建后的页面 WXSS 中查看转换结果。
+- `customAttributes["*"]` 表示在任意标签上检查属性名，匹配正则的属性值也按 Tailwind 类名处理。例如 [首页 WXML](src/pages/index/index.wxml)中 Vant 按钮的 `custom-class="rounded-full shadow-lg mt-[24rpx]"` 会进入转换流程。
+- `logLevel: "silent"` 关闭该插件的日志。
+
+#### 其他构建配置
 
 | 配置项 | 当前设置与原因 |
 | --- | --- |
-| `weapp.srcRoot`、`weapp.outDir` | 从 `src/` 读取 `app.json` 和页面源码，输出到 `dist/`。开发和生产共用这套目录约定，由 `weapp-dev` 通过 Vite 和 tsdown 完成构建。 |
-| `weapp.components` | 扫描 `src/components/`，并用 Vant、TDesign resolver 识别 `van-*`、`t-*`。这样在 WXML 里写组件标签即可生成对应的 `usingComponents`。页面 JSON 已有的显式声明优先。可对照 [首页 WXML](src/pages/index/index.wxml)。 |
-| `weapp.npm.enable`、`weapp.npm.cache` | 自动构建小程序 npm 依赖，并缓存构建结果，减少重复处理。使用模板脚本生成产物即可。 |
-| `weapp.npm.subPackages` | 将 `mp-html` 只打进 `package-sub1` 的 `miniprogram_npm/`，因为只有富文本分包使用它，可以减少主包体积。配置键与 `app.json` 中分包的 `root` 对应。 |
-| `weapp.copy` | `assets/tabbar` 直接复制，供 TabBar 的本地图标路径使用。`assets/cdn` 设为 `server`，开发时改写为本地资源服务器地址，生产构建自动回退为复制。 |
-| `server.port`、`server.open` | 资源服务器端口设为 `3000`，关闭自动打开浏览器，因为预览入口是微信开发者工具。真机访问该服务器时，确保手机能通过局域网访问开发电脑。 |
-| `resolve.alias` | 将 `@` 指向 `src/`，方便跨目录引用。修改别名时同步更新 `tsconfig.json` 的 `compilerOptions.paths`，使编辑器与构建解析一致。 |
-| `define.__APP_VERSION__` | 构建时注入 `package.json` 的 `version`，让应用与包元数据共用版本号。如果在 TypeScript 源码中引用该常量，可在 [typings/index.d.ts](typings/index.d.ts) 补充全局类型声明。 |
+| `weapp.srcRoot`、`weapp.outDir` | 从 `src/` 读取 `app.json` 和源码，输出到 `dist/`，与微信开发者工具读取的目录对应。 |
+| `server.port`、`server.open` | 资源服务器端口为 `3000`，关闭自动打开浏览器，因为预览入口是微信开发者工具。 |
+| `resolve.alias` | 将 `@` 指向 `src/`，方便跨目录引用。修改时同步更新 [`tsconfig.json`](tsconfig.json) 的 `compilerOptions.paths`。 |
+| `define.__APP_VERSION__` | 构建时注入 `package.json` 的 `version`。如果在 TypeScript 源码中引用该常量，可在 [`typings/index.d.ts`](typings/index.d.ts) 补充全局类型声明。 |
 
-如果静态资源已经托管到 CDN，可把对应 `weapp.copy` 条目的 `mode` 改成 HTTPS 基础地址。构建会改写资源引用并跳过本地复制，生产构建会生成 `cdn-manifest.json` 供上传时核对。CDN 上的文件应与改写后的路径一致，例如 `/assets/cdn/images/logo.jpeg` 会保留这段路径。
+### 快速创建云函数
+
+在仓库根目录运行：
+
+```bash
+pnpm exec weapp-dev cloud init hello
+```
+
+将 `hello` 换成你要创建的函数名。命令在 `cloudfunctionRoot` 下创建对应目录，并生成 TypeScript 入口和函数配置。模板中会生成 `cloudfunction/hello/`，可对照现有的 [`get` 云函数入口](cloudfunction/get/index.ts)和[依赖配置](cloudfunction/get/package.json)。开发构建会生成 `index.js`，需要远程调用时再将云函数部署到自己的微信云环境。
 
 ### 开发检查配置 → 团队如何统一格式和规则
 
@@ -70,6 +155,7 @@ pnpm dev
 | --- | --- |
 | `pnpm dev` | 启动开发构建并监听文件变更。 |
 | `pnpm build` | 生成生产构建，供预览或上传。 |
+| `pnpm exec weapp-dev cloud init hello` | 在云函数目录下创建名为 `hello` 的 TypeScript 云函数。 |
 | `pnpm lint` / `pnpm lint:fix` | 检查代码或应用可自动修复的规则。 |
 | `pnpm fmt` / `pnpm fmt:check` | 格式化代码和 WXML，或只检查格式。 |
 
