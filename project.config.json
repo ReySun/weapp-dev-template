@@ -2,7 +2,7 @@
   "description": "项目配置文件",
   "projectname": "weapp-dev模板",
   "miniprogramRoot": "dist/",
-   "cloudfunctionRoot": "cloudfunction/",
+  "cloudfunctionRoot": "cloudfunction/",
   "compileType": "miniprogram",
   "setting": {
     "babelSetting": {

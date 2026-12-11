@@ -1,7 +1,6 @@
 import { lodashFix } from "weapp-dev/lodashFix";
 lodashFix();
 
-
 // app.ts
 App<IAppOption>({
   globalData: {},

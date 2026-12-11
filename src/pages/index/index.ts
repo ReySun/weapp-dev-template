@@ -1,5 +1,3 @@
-Page({})
-
-
+Page({});
 
 console.log(12);
