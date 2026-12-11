@@ -1,4 +1,83 @@
-<view class="flex-center h-[750px] w-full flex-col">
-  <view class="bg-red mb-4">tailwind</view>
-  <van-button type="danger">默认按钮</van-button>
-</view>
+<!-- index.wxml -->
+<navigation-bar
+  title="Weixin"
+  back="{{false}}"
+  color="black"
+  background="#FFF"
+></navigation-bar>
+
+<scroll-view enable-flex class="flex overflow-y-hidden" scroll-y type="list">
+  <view class="container">
+    <view class="userinfo">
+      <block wx:if="{{canIUseNicknameComp && !hasUserInfo}}">
+        <button
+          class="avatar-wrapper"
+          open-type="chooseAvatar"
+          bind:chooseavatar="onChooseAvatar"
+        >
+          <image class="avatar" src="{{userInfo.avatarUrl}}"></image>
+        </button>
+        <view class="nickname-wrapper">
+          <text class="nickname-label">昵称</text>
+          <input
+            type="nickname"
+            class="nickname-input"
+            placeholder="请输入昵称"
+            bind:change="onInputChange"
+          />
+        </view>
+      </block>
+
+      <block wx:elif="{{!hasUserInfo}}">
+        <button wx:if="{{canIUseGetUserProfile}}" bindtap="getUserProfile">
+          获取头像昵称
+        </button>
+        <view wx:else>请使用2.10.4及以上版本基础库</view>
+      </block>
+      <block wx:else>
+        <image
+          bindtap="bindViewTap"
+          class="userinfo-avatar"
+          src="{{userInfo.avatarUrl}}"
+          mode="cover"
+        ></image>
+        <text class="userinfo-nickname">{{userInfo.nickName}}</text>
+      </block>
+    </view>
+
+    <view class="usermotto">
+      <text class="user-motto">{{motto}}</text>
+    </view>
+
+    <!-- ============ 组件自动注册演示（无需在 index.json 里写 usingComponents） ============ -->
+    <!-- Vant：custom-class 会被 customAttributes 识别为 Tailwind 类名 -->
+    <van-button type="primary" custom-class="rounded-full shadow-lg mt-[24rpx]"
+      >Vant 按钮</van-button
+    >
+    <van-icon name="success" custom-class="text-[40rpx]" />
+
+    <!-- TDesign -->
+    <t-button theme="primary">TDesign 按钮</t-button>
+
+    <!-- 本地组件：index 入口 → 注册为 /components/demo-card/index -->
+    <demo-card title="本地组件 demo-card">
+      <same-name />
+    </demo-card>
+
+    <!-- ============ CDN 资源路径改写演示（绝对路径命中 cdn.dirs）待实现 ============ -->
+    <!-- 构建后 src 会被改写为 https://cdn.example.com/my-project/assets/logo.png -->
+    <image
+      class="mt-[24rpx] h-[80rpx] w-[80rpx]"
+      src="/assets/cdn/images/logo.jpeg"
+    />
+    <image class="mt-[24rpx] h-[80rpx] w-[80rpx]" src="/images/logo.jpeg" />
+
+    <!-- 分包页面入口 -->
+    <navigator
+      url="/package-sub1/pages/rich/rich"
+      class="mt-[24rpx] text-[#007bff]"
+    >
+      打开分包页面（mp-html 分包依赖示例）
+    </navigator>
+  </view>
+</scroll-view>

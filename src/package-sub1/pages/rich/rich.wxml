@@ -1,0 +1,13 @@
+<!-- 分包页面：演示分包专属 npm 依赖（mp-html，见 vite.config.ts npm.subPackages）
+     以及 Tailwind 在分包页面中同样生效 -->
+<view class="p-[32rpx]">
+  <demo-card title="分包页面 sub1/pages/rich">
+    <view class="mt-[16rpx] text-[26rpx] text-[#696460]">
+      本页使用的 mp-html 只打进 sub1 分包（dist/sub1/miniprogram_npm/），
+      主包中不保留。
+    </view>
+  </demo-card>
+
+  <!-- mp-html 渲染富文本（分包专属依赖） -->
+  <mp-html content="{{html}}" />
+</view>

@@ -6,3 +6,5 @@ allowBuilds:
   less: true
   protobufjs: true
   weapp-tailwindcss: true
+minimumReleaseAgeExclude:
+  - miniprogram-api-typings@5.3.2

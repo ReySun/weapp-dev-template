@@ -1,0 +1,6 @@
+/* 分包页面样式。提示：如果用 Less 写 @apply 任意值语法，必须加 ~"" 转义
+   （@apply ~"mx-[32rpx]"），否则 Less 会把 w-[200px] 拆成减号运算，
+   Tailwind 收到的类名错误，样式静默不生成。Sass（本文件）无需转义。 */
+.rich-box {
+  @apply mx-[32rpx] my-[20px] rounded-[16rpx];
+}

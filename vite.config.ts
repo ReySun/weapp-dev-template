@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { normalizePath } from "vite";
 import { defineConfig, LocalComponentsResolver, TDesignResolver, VantResolver } from "weapp-dev/config";
 
-import pkg from "./package.json";
+import pkg from "./package.json" with { type: "json" };
 
 const SRC_ROOT = "src";
 const OUT_DIR = "dist";
@@ -16,6 +16,12 @@ export default defineConfig({
     // emptyOutDir: true,       // 每次构建前清空输出目录，默认 true
     // format: "esm",           // TS 输出格式，默认 esm（开发者工具开「增强编译」即可）
     // logLevel: "info",        // 日志级别：info | warn | error | silent
+
+    // ---------------------------------------------------------------
+    // 静态资源复制（语法同 tsdown copy）
+    // 注意：js / wxs / json 已由内部逻辑处理，不要在 copy 里重复配置
+    // ---------------------------------------------------------------
+    copy: [{ from: `${SRC_ROOT}/assets/**/*.{png,jpg,jpeg}`, flatten: false }],
 
     // ---------------------------------------------------------------
     // npm 依赖构建（miniprogram-ci）

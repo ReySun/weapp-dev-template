@@ -1,0 +1,2 @@
+<!-- 方式 2：与目录同名的入口文件，注册为 /components/same-name/same-name -->
+<view class="text-[24rpx] text-[#696460]">{{ label }}</view>
