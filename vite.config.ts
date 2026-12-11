@@ -2,7 +2,12 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { normalizePath } from "vite";
-import { defineConfig, LocalComponentsResolver, TDesignResolver, VantResolver } from "weapp-dev/config";
+import {
+  defineConfig,
+  LocalComponentsResolver,
+  TDesignResolver,
+  VantResolver,
+} from "weapp-dev/config";
 
 import pkg from "./package.json" with { type: "json" };
 
@@ -21,7 +26,29 @@ export default defineConfig({
     // 静态资源复制（语法同 tsdown copy）
     // 注意：js / wxs / json 已由内部逻辑处理，不要在 copy 里重复配置
     // ---------------------------------------------------------------
-    copy: [{ from: `${SRC_ROOT}/assets/**/*.{png,jpg,jpeg}`, flatten: false }],
+    /**
+     * 静态资源路径重写配置
+     *
+     * 将代码中对 /assets/... 的引用改写为 CDN 或本地 dev server 地址，
+     * 减少主包体积。改写结果 = mode 前缀 + 完整代码路径（层级与 src 一致）。
+     *
+     * - mode: "local"（默认）会原样复制到 dist/assets
+     * - mode: "server" 会改写为 dev server 地址并跳过复制（build 时自动降级为复制）
+     * - mode: "https://..." 会改写为 CDN 地址并跳过复制，
+     *   生产构建时额外输出 cdn-manifest.json 供上传
+     *
+     * 手机真机预览时，若使用 "server" 需与电脑处于同一局域网，
+     * 否则建议开发和生产都走线上 CDN。
+     */
+    copy: [
+      {
+        source: `assets/tabbar`,
+      },
+      {
+        source: `assets/cdn`,
+        mode: "server",
+      },
+    ],
 
     // ---------------------------------------------------------------
     // npm 依赖构建（miniprogram-ci）
@@ -35,21 +62,6 @@ export default defineConfig({
         "package-sub1": { dependencies: ["mp-html"] }, // mp-html 只进 sub1 分包
       },
     },
-
-    // ---------------------------------------------------------------
-    // 静态资源 CDN 外置
-    // 命中 dirs 的【绝对路径】（/assets/cdn/*）在 WXML/WXSS/JS 中被改写；
-    // 生产用 url 前缀，开发默认不替换（兜底复制进 dist）。
-    // tabbar 图标等包内必需资源不要放进 dirs！
-    // ---------------------------------------------------------------
-    // cdn: {
-    //   dirs: ["assets/cdn"], // 相对 srcRoot
-    //   url: "https://cdn.example.com/my-project", // 生产 CDN 前缀，上传时保持目录层级
-    //   dev: {
-    //     enabled: true, // true 时开发环境替换为 Vite Dev Server 地址（真机需同局域网）
-    //     // prefix: "http://192.168.1.100:3000", // 自定义开发前缀，默认自动取局域网 IP
-    //   },
-    // },
 
     // ---------------------------------------------------------------
     // 组件自动注册（默认 'auto'，即下面前三个 resolver）
@@ -108,7 +120,9 @@ export default defineConfig({
   // 路径别名，作用于 TS 编译（推荐对象形式）
   resolve: {
     alias: {
-      "@": normalizePath(fileURLToPath(new URL(`./${SRC_ROOT}`, import.meta.url))),
+      "@": normalizePath(
+        fileURLToPath(new URL(`./${SRC_ROOT}`, import.meta.url)),
+      ),
     },
   },
 });
