@@ -1,0 +1,2 @@
+<view class="flex mx-[32px] mt-[120px]">1233的</view>
+<van-button type="default">默认按钮</van-button>
