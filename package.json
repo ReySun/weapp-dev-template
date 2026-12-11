@@ -20,7 +20,8 @@
   },
   "dependencies": {
     "@vant/weapp": "^1.11.7",
-    "js-md5": "^0.8.3"
+    "dayjs": "^1.11.13",
+    "mp-html": "^2.5.0"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.2.2",

@@ -1,7 +1,9 @@
 {
   "pages": ["pages/index/index"],
   "window": {
-    "navigationBarTextStyle": "black"
+    "navigationBarBackgroundColor": "#fff",
+    "navigationBarTextStyle": "black",
+    "navigationBarTitleText": "weapp-dev-template"
   },
   "style": "v2",
   "rendererOptions": {

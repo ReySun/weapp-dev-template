@@ -1,2 +1,4 @@
-<view class="mx-[32px] mt-[120px] flex">1233的</view>
-<van-button type="default">默认按钮</van-button>
+<view class="flex-center h-[750px] w-full flex-col">
+  <view class="bg-red mb-4">tailwind</view>
+  <van-button type="danger">默认按钮</van-button>
+</view>
