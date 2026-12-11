@@ -8,3 +8,4 @@ allowBuilds:
   weapp-tailwindcss: true
 minimumReleaseAgeExclude:
   - miniprogram-api-typings@5.3.2
+  - weapp-dev@0.1.0
