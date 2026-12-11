@@ -7,6 +7,7 @@ miniprogram_npm/
 .env.local
 .env.*.local
 project.private.config.json
+/cloudfunction/get/index.js
 private.*.key
 
 # Log files
