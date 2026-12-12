@@ -70,7 +70,6 @@
       class="mt-[24rpx] h-[80rpx] w-[80rpx]"
       src="/assets/cdn/images/logo.jpeg"
     />
-    <image class="mt-[24rpx] h-[80rpx] w-[80rpx]" src="/images/logo.jpeg" />
 
     <!-- 分包页面入口 -->
     <navigator
