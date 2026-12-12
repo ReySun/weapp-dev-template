@@ -79,5 +79,7 @@
     >
       打开分包页面（mp-html 分包依赖示例）
     </navigator>
+
+    <view class="text-center text-aux">appVersion: {{appVersion}}</view>
   </view>
 </scroll-view>

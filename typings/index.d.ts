@@ -4,3 +4,5 @@ interface IAppOption {
   };
   userInfoReadyCallback?: WechatMiniprogram.GetUserInfoSuccessCallback;
 }
+
+declare const __APP_VERSION__: string;

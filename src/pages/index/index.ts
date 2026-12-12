@@ -14,6 +14,7 @@ Component({
     hasUserInfo: false,
     canIUseGetUserProfile: wx.canIUse("getUserProfile"),
     canIUseNicknameComp: wx.canIUse("input.type.nickname"),
+    appVersion: __APP_VERSION__,
   },
   methods: {
     // 事件处理函数
