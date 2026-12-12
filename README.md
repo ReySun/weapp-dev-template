@@ -40,6 +40,12 @@ pnpm dev
 | **TypeScript 路径别名与启动日志** | 底部「日志」展示小程序保存在本地的启动记录。[日志页脚本](src/pages/logs/logs.ts) 通过 `@/utils/util` 引用格式化函数。 |
 | **TypeScript 云函数** | [`cloudfunction/get/index.ts`](cloudfunction/get/index.ts) 读取微信云环境的调用上下文，并返回事件参数及相关标识。 |
 
+## 示例截图
+
+| 组件自动注册 | 静态资源复制与 CDN |
+| --- | --- |
+| [<img src="screenshots/auto-components.png" alt="组件自动注册示例" width="320">](screenshots/auto-components.png) | [<img src="screenshots/copy-and-cdn.png" alt="静态资源复制与 CDN 示例" width="500">](screenshots/copy-and-cdn.png) |
+
 ## 项目结构
 
 ```text
